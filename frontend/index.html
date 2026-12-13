@@ -3,69 +3,273 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>QuantEdge — Institutional Research Terminal</title>
+  <title>QuantEdge — Quantitative ML Research Desk</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <style>
+    :root {
+      --bg-void: #030712;
+      --bg-panel: rgba(11, 18, 33, 0.88);
+      --accent-emerald: #00e5a3;
+      --accent-cyan: #38bdf8;
+      --accent-gold: #f59e0b;
+      --accent-rose: #f43f5e;
+    }
     body {
       font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-      background-color: #060911;
+      background-color: var(--bg-void);
+      background-image:
+        radial-gradient(ellipse 80% 50% at 50% -15%, rgba(0, 229, 163, 0.12), transparent),
+        linear-gradient(to right, rgba(30, 41, 59, 0.18) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(30, 41, 59, 0.18) 1px, transparent 1px);
+      background-size: 100% 100%, 44px 44px, 44px 44px;
       color: #e2e8f0;
     }
-    .mono { font-family: 'JetBrains Mono', monospace; }
+    .mono { font-family: 'JetBrains Mono', monospace; font-variant-numeric: tabular-nums; }
     .panel {
-      background: linear-gradient(180deg, rgba(15, 23, 42, 0.92) 0%, rgba(10, 15, 28, 0.96) 100%);
+      background: var(--bg-panel);
+      backdrop-filter: blur(12px);
       border: 1px solid rgba(51, 65, 85, 0.55);
-      box-shadow: 0 10px 30px -15px rgba(0, 0, 0, 0.7);
+      box-shadow: 0 14px 36px -18px rgba(0, 0, 0, 0.85);
     }
-    .tab-active {
-      background: rgba(0, 229, 163, 0.12);
+    .panel-glow:hover {
+      border-color: rgba(0, 229, 163, 0.45);
+      box-shadow: 0 0 28px -10px rgba(0, 229, 163, 0.28);
+    }
+    .nav-active {
+      background: rgba(0, 229, 163, 0.14);
       color: #00e5a3;
       border-color: rgba(0, 229, 163, 0.45);
     }
+    .tab-active {
+      background: rgba(56, 189, 248, 0.14);
+      color: #38bdf8;
+      border-color: rgba(56, 189, 248, 0.45);
+    }
+    @keyframes ticker-scroll {
+      0% { transform: translateX(0); }
+      100% { transform: translateX(-50%); }
+    }
+    .ticker-track {
+      display: flex;
+      width: max-content;
+      animation: ticker-scroll 34s linear infinite;
+    }
+    .ticker-track:hover { animation-play-state: paused; }
   </style>
 </head>
-<body class="min-h-screen flex flex-col">
+<body class="min-h-screen flex flex-col selection:bg-emerald-500/30 selection:text-emerald-200">
+
+  <!-- Live Stock & Quant Signal Ticker Tape -->
+  <div class="bg-[#050a15] border-b border-slate-800/90 overflow-hidden py-1.5 text-[11px] mono">
+    <div class="ticker-track gap-8 px-4 items-center">
+      <div class="flex items-center gap-8">
+        <span class="flex items-center gap-1.5 text-emerald-400"><span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span> DESK ONLINE</span>
+        <span>NVDA <span class="text-emerald-400">+2.14%</span> <span class="text-slate-500">z=+1.82</span></span>
+        <span>AAPL <span class="text-emerald-400">+0.84%</span> <span class="text-slate-500">z=+0.91</span></span>
+        <span>MSFT <span class="text-emerald-400">+1.12%</span> <span class="text-slate-500">z=+1.15</span></span>
+        <span>JPM <span class="text-rose-400">-0.43%</span> <span class="text-slate-500">z=-0.52</span></span>
+        <span>XOM <span class="text-emerald-400">+0.67%</span> <span class="text-slate-500">z=+0.44</span></span>
+        <span>TSLA <span class="text-rose-400">-1.38%</span> <span class="text-slate-500">z=-1.24</span></span>
+        <span class="text-sky-400">OPTIMIZER: LEDOIT-WOLF MVO</span>
+        <span class="text-amber-400">REGIME: 3-STATE CAUSAL GMM</span>
+        <span class="text-emerald-400">BIAS GUARD: ZERO LOOK-AHEAD (CI)</span>
+      </div>
+      <div class="flex items-center gap-8" aria-hidden="true">
+        <span class="flex items-center gap-1.5 text-emerald-400"><span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span> DESK ONLINE</span>
+        <span>NVDA <span class="text-emerald-400">+2.14%</span> <span class="text-slate-500">z=+1.82</span></span>
+        <span>AAPL <span class="text-emerald-400">+0.84%</span> <span class="text-slate-500">z=+0.91</span></span>
+        <span>MSFT <span class="text-emerald-400">+1.12%</span> <span class="text-slate-500">z=+1.15</span></span>
+        <span>JPM <span class="text-rose-400">-0.43%</span> <span class="text-slate-500">z=-0.52</span></span>
+        <span>XOM <span class="text-emerald-400">+0.67%</span> <span class="text-slate-500">z=+0.44</span></span>
+        <span>TSLA <span class="text-rose-400">-1.38%</span> <span class="text-slate-500">z=-1.24</span></span>
+        <span class="text-sky-400">OPTIMIZER: LEDOIT-WOLF MVO</span>
+        <span class="text-amber-400">REGIME: 3-STATE CAUSAL GMM</span>
+        <span class="text-emerald-400">BIAS GUARD: ZERO LOOK-AHEAD (CI)</span>
+      </div>
+    </div>
+  </div>
 
   <!-- Top Navigation Bar -->
-  <header class="border-b border-slate-800/80 bg-[#080d18]/95 backdrop-blur sticky top-0 z-30">
-    <div class="max-w-[1600px] mx-auto px-5 py-3 flex items-center justify-between">
+  <header class="border-b border-slate-800/80 bg-[#040914]/90 backdrop-blur-md sticky top-0 z-30">
+    <div class="max-w-[1600px] mx-auto px-5 py-3 flex flex-wrap items-center justify-between gap-3">
       <div class="flex items-center gap-3">
-        <div class="w-8 h-8 rounded-lg bg-emerald-500/15 border border-emerald-400/40 flex items-center justify-center">
-          <span class="mono text-emerald-400 font-bold text-sm">QE</span>
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-400/20 to-sky-500/20 border border-emerald-400/40 flex items-center justify-center shadow-inner">
+          <span class="mono text-emerald-300 font-bold text-sm">QE</span>
         </div>
         <div>
           <div class="flex items-center gap-2">
-            <h1 class="text-base font-semibold tracking-tight text-white">QuantEdge</h1>
+            <span class="text-base font-bold tracking-tight text-white">QuantEdge</span>
             <span class="mono text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/30">
-              Purged Walk-Forward
+              v0.1 · Quant ML
             </span>
           </div>
-          <p class="text-xs text-slate-400">Point-in-Time Equity Alpha · Regime-Conditioned Risk · Ledoit-Wolf MVO &amp; HRP</p>
+          <p class="text-[11px] text-slate-400 hidden sm:block">Systematic Alpha Discovery · Purged Walk-Forward Validation</p>
         </div>
       </div>
-      <div class="flex items-center gap-3">
+
+      <!-- Primary View Switcher -->
+      <nav class="flex items-center gap-1.5 bg-slate-900/90 p-1 rounded-xl border border-slate-800">
+        <button id="nav-landing" class="nav-btn nav-active text-xs font-semibold px-3.5 py-1.5 rounded-lg border border-transparent transition">
+          Overview &amp; Guide
+        </button>
+        <button id="nav-terminal" class="nav-btn text-xs font-semibold px-3.5 py-1.5 rounded-lg border border-transparent text-slate-300 hover:text-white transition">
+          Research Terminal
+        </button>
+      </nav>
+
+      <div class="flex items-center gap-2.5">
         <a href="/api/tearsheet" target="_blank"
-           class="text-xs font-medium px-3 py-1.5 rounded-lg border border-slate-700 hover:border-slate-500 text-slate-300 hover:text-white transition">
-          Export Tearsheet ↗
+           class="text-xs font-medium px-3 py-1.5 rounded-lg border border-slate-700 hover:border-emerald-400/50 text-slate-300 hover:text-white transition">
+          Tearsheet ↗
         </a>
         <a href="/docs" target="_blank"
            class="mono text-xs px-3 py-1.5 rounded-lg border border-sky-500/30 bg-sky-500/10 text-sky-300 hover:bg-sky-500/20 transition">
           API /docs
         </a>
         <a href="https://github.com/akshaanxh/QuantEdge" target="_blank"
-           class="text-xs font-medium px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 transition">
+           class="text-xs font-semibold px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-white transition">
           GitHub ★
         </a>
       </div>
     </div>
   </header>
 
-  <!-- Main Workspace -->
-  <div class="max-w-[1600px] w-full mx-auto px-5 py-5 flex-1 grid grid-cols-1 lg:grid-cols-12 gap-5">
+  <!-- ==================== VIEW 1: FRONT PAGE / OVERVIEW ==================== -->
+  <main id="view-landing" class="max-w-[1380px] w-full mx-auto px-5 py-8 space-y-10 flex-1">
+
+    <!-- Hero Section -->
+    <section class="panel rounded-2xl p-6 md:p-10 relative overflow-hidden">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+        <div class="lg:col-span-7 space-y-5">
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-xs font-medium">
+            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+            Built like an Institutional Quant Research Desk — Not a Toy Price Predictor
+          </div>
+          <h1 class="text-3xl md:text-5xl font-extrabold tracking-tight text-white leading-[1.12]">
+            Discover Stock Alpha <br />
+            <span class="bg-gradient-to-r from-emerald-400 via-teal-300 to-sky-400 bg-clip-text text-transparent">
+              Without Lying to Yourself.
+            </span>
+          </h1>
+          <p class="text-sm md:text-base text-slate-300 max-w-2xl leading-relaxed">
+            QuantEdge tests trading ideas the way quantitative hedge funds do: enforcing point-in-time stock universes,
+            strictly causal features, purged walk-forward validation, risk-budgeted portfolio optimization, and
+            overfitting-adjusted Sharpe diagnostics.
+          </p>
+          <div class="flex flex-wrap items-center gap-3 pt-1">
+            <button id="cta-launch-terminal"
+                    class="px-5 py-3 rounded-xl bg-gradient-to-r from-emerald-400 to-teal-400 hover:from-emerald-300 hover:to-teal-300 text-slate-950 font-bold text-sm transition shadow-lg shadow-emerald-500/25">
+              Launch Live Research Terminal →
+            </button>
+            <button id="cta-view-ablation"
+                    class="px-5 py-3 rounded-xl border border-slate-700 hover:border-sky-400/60 bg-slate-900/70 text-slate-200 hover:text-white font-semibold text-sm transition">
+              Compare Ridge vs LightGBM vs HRP
+            </button>
+          </div>
+        </div>
+
+        <!-- Custom Finance Candlestick + Alpha Curve SVG Artwork -->
+        <div class="lg:col-span-5">
+          <div class="rounded-xl bg-[#040812] border border-slate-800/90 p-4 space-y-3">
+            <div class="flex items-center justify-between text-[11px] mono text-slate-400">
+              <span>ALPHA_SIGNAL_STREAM // OOS</span>
+              <span class="text-emerald-400">IC = +0.020 · DSR = 13.8%</span>
+            </div>
+            <svg viewBox="0 0 420 190" class="w-full h-auto">
+              <defs>
+                <linearGradient id="alphaGrad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#00e5a3" stop-opacity="0.35" />
+                  <stop offset="100%" stop-color="#00e5a3" stop-opacity="0.0" />
+                </linearGradient>
+              </defs>
+              <!-- Grid lines -->
+              <line x1="0" y1="45" x2="420" y2="45" stroke="#1e293b" stroke-dasharray="3 3" />
+              <line x1="0" y1="95" x2="420" y2="95" stroke="#1e293b" stroke-dasharray="3 3" />
+              <line x1="0" y1="145" x2="420" y2="145" stroke="#1e293b" stroke-dasharray="3 3" />
+              <!-- Candlesticks -->
+              <g stroke-width="1.5">
+                <line x1="28" y1="120" x2="28" y2="160" stroke="#f43f5e" /><rect x="23" y="130" width="10" height="18" fill="#f43f5e" rx="1.5" />
+                <line x1="60" y1="110" x2="60" y2="150" stroke="#00e5a3" /><rect x="55" y="118" width="10" height="22" fill="#00e5a3" rx="1.5" />
+                <line x1="92" y1="100" x2="92" y2="138" stroke="#00e5a3" /><rect x="87" y="106" width="10" height="20" fill="#00e5a3" rx="1.5" />
+                <line x1="124" y1="105" x2="124" y2="142" stroke="#f43f5e" /><rect x="119" y="112" width="10" height="16" fill="#f43f5e" rx="1.5" />
+                <line x1="156" y1="88" x2="156" y2="128" stroke="#00e5a3" /><rect x="151" y="95" width="10" height="22" fill="#00e5a3" rx="1.5" />
+                <line x1="188" y1="78" x2="188" y2="115" stroke="#00e5a3" /><rect x="183" y="84" width="10" height="20" fill="#00e5a3" rx="1.5" />
+                <line x1="220" y1="82" x2="220" y2="120" stroke="#f43f5e" /><rect x="215" y="90" width="10" height="18" fill="#f43f5e" rx="1.5" />
+                <line x1="252" y1="68" x2="252" y2="108" stroke="#00e5a3" /><rect x="247" y="74" width="10" height="24" fill="#00e5a3" rx="1.5" />
+                <line x1="284" y1="54" x2="284" y2="92" stroke="#00e5a3" /><rect x="279" y="60" width="10" height="20" fill="#00e5a3" rx="1.5" />
+                <line x1="316" y1="60" x2="316" y2="96" stroke="#f43f5e" /><rect x="311" y="66" width="10" height="16" fill="#f43f5e" rx="1.5" />
+                <line x1="348" y1="42" x2="348" y2="82" stroke="#00e5a3" /><rect x="343" y="48" width="10" height="22" fill="#00e5a3" rx="1.5" />
+                <line x1="380" y1="28" x2="380" y2="66" stroke="#00e5a3" /><rect x="375" y="34" width="10" height="20" fill="#00e5a3" rx="1.5" />
+              </g>
+              <!-- Smooth Alpha Overlay -->
+              <path d="M 28 140 Q 92 115, 156 102 T 284 68 T 380 38 L 380 185 L 28 185 Z" fill="url(#alphaGrad)" />
+              <path d="M 28 140 Q 92 115, 156 102 T 284 68 T 380 38" fill="none" stroke="#38bdf8" stroke-width="2.5" />
+            </svg>
+            <div class="grid grid-cols-3 gap-2 pt-1 text-center mono text-[11px]">
+              <div class="bg-slate-900/90 rounded-lg py-1.5 border border-slate-800">
+                <div class="text-slate-500 text-[10px]">RIDGE + MVO</div>
+                <div class="text-emerald-400 font-semibold">+5.24% CAGR</div>
+              </div>
+              <div class="bg-slate-900/90 rounded-lg py-1.5 border border-slate-800">
+                <div class="text-slate-500 text-[10px]">SHARPE</div>
+                <div class="text-sky-400 font-semibold">0.61 OOS</div>
+              </div>
+              <div class="bg-slate-900/90 rounded-lg py-1.5 border border-slate-800">
+                <div class="text-slate-500 text-[10px]">MAX DD</div>
+                <div class="text-rose-400 font-semibold">-9.85%</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Explanation Mode Switcher: ELI5 vs Institutional Quant -->
+    <section class="space-y-5">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h2 class="text-xl md:text-2xl font-bold text-white">How QuantEdge Works</h2>
+          <p id="explain-subtitle" class="text-xs md:text-sm text-slate-400 mt-0.5">
+            Choose your explanation depth — simple everyday analogies or full mathematical &amp; ML rigor.
+          </p>
+        </div>
+
+        <div class="inline-flex items-center p-1 rounded-xl bg-slate-900 border border-slate-700/80 self-start">
+          <button id="mode-eli5" class="explain-mode-btn px-4 py-2 rounded-lg text-xs font-bold transition bg-amber-400 text-slate-950 shadow">
+            🧸 Explain Like I'm 5
+          </button>
+          <button id="mode-quant" class="explain-mode-btn px-4 py-2 rounded-lg text-xs font-bold transition text-slate-300 hover:text-white">
+            📐 Institutional Quant
+          </button>
+        </div>
+      </div>
+
+      <!-- Dynamic 5-Stage Pipeline Cards (populated by app.js) -->
+      <div id="pipeline-cards" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-5 gap-4"></div>
+    </section>
+
+    <!-- Why Most ML Trading Projects Fail (Bias Shield) -->
+    <section class="panel rounded-2xl p-6 space-y-4">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div>
+          <h3 class="text-base font-bold text-white">The 4 Quantitative Traps QuantEdge Eliminates</h3>
+          <p id="shield-subtitle" class="text-xs text-slate-400">Why a 3.0 Sharpe backtest on YouTube usually loses money in real life.</p>
+        </div>
+        <span class="mono text-[11px] px-2.5 py-1 rounded-md bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 self-start">
+          8/8 CI TESTS PASSING
+        </span>
+      </div>
+      <div id="bias-cards" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4"></div>
+    </section>
+
+  </main>
+
+  <!-- ==================== VIEW 2: RESEARCH TERMINAL ==================== -->
+  <div id="view-terminal" class="hidden max-w-[1600px] w-full mx-auto px-5 py-5 flex-1 grid grid-cols-1 lg:grid-cols-12 gap-5">
 
     <!-- Left Control Rail -->
     <aside class="lg:col-span-3 space-y-4">
@@ -125,7 +329,7 @@
         </div>
 
         <button id="run-btn"
-                class="w-full py-2.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-sm transition shadow-lg shadow-emerald-500/20">
+                class="w-full py-2.5 rounded-lg bg-gradient-to-r from-emerald-400 to-teal-400 hover:from-emerald-300 hover:to-teal-300 text-slate-950 font-bold text-sm transition shadow-lg shadow-emerald-500/20">
           Run Purged Backtest
         </button>
       </div>
@@ -148,27 +352,27 @@
 
       <!-- KPI Strip -->
       <section class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3">
-        <div class="panel rounded-xl p-3.5">
+        <div class="panel panel-glow rounded-xl p-3.5 transition">
           <div class="text-[11px] uppercase tracking-wider text-slate-400">CAGR (Net)</div>
           <div id="kpi-cagr" class="mono text-xl font-semibold mt-1">—</div>
         </div>
-        <div class="panel rounded-xl p-3.5">
+        <div class="panel panel-glow rounded-xl p-3.5 transition">
           <div class="text-[11px] uppercase tracking-wider text-slate-400">Sharpe / Sortino</div>
           <div id="kpi-sharpe" class="mono text-xl font-semibold mt-1">—</div>
         </div>
-        <div class="panel rounded-xl p-3.5">
+        <div class="panel panel-glow rounded-xl p-3.5 transition">
           <div class="text-[11px] uppercase tracking-wider text-slate-400">Max Drawdown</div>
           <div id="kpi-mdd" class="mono text-xl font-semibold text-rose-400 mt-1">—</div>
         </div>
-        <div class="panel rounded-xl p-3.5">
+        <div class="panel panel-glow rounded-xl p-3.5 transition">
           <div class="text-[11px] uppercase tracking-wider text-slate-400">Factor α (t-stat)</div>
           <div id="kpi-alpha" class="mono text-xl font-semibold mt-1">—</div>
         </div>
-        <div class="panel rounded-xl p-3.5">
+        <div class="panel panel-glow rounded-xl p-3.5 transition">
           <div class="text-[11px] uppercase tracking-wider text-slate-400">Deflated Sharpe</div>
           <div id="kpi-dsr" class="mono text-xl font-semibold text-sky-400 mt-1">—</div>
         </div>
-        <div class="panel rounded-xl p-3.5">
+        <div class="panel panel-glow rounded-xl p-3.5 transition">
           <div class="text-[11px] uppercase tracking-wider text-slate-400">Rank IC / Turn</div>
           <div id="kpi-ic" class="mono text-xl font-semibold mt-1">—</div>
         </div>

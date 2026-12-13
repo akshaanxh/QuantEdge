@@ -1,3 +1,202 @@
+// ==================== EXPLAINER CONTENT (ELI5 vs QUANT) ====================
+const EXPLAIN_CONTENT = {
+  eli5: {
+    subtitle: "Simple everyday analogies — no finance degree or math required!",
+    shieldSubtitle: "How QuantEdge makes sure it's actually smart and not just lucky or cheating.",
+    pipeline: [
+      {
+        step: "01 · STOCK LIST",
+        icon: "🏪",
+        title: "Fair Lemonade Stand Contest",
+        body: "Instead of only looking at the biggest, most famous shops today, we include old shops that closed too—so we don't cheat by only studying winners."
+      },
+      {
+        step: "02 · CLUES",
+        icon: "🔎",
+        title: "No Peeking at Tomorrow",
+        body: "To guess which stocks will do well next week, our robot only reads yesterday's and today's clues—it is strictly forbidden from peeking at tomorrow's newspaper."
+      },
+      {
+        step: "03 · WEATHER CHECK",
+        icon: "⛈️",
+        title: "Sunny vs. Stormy Market",
+        body: "A weather detector checks if the stock market is calm and sunny or stormy and scary. In a storm, we shrink our bets to stay safe!"
+      },
+      {
+        step: "04 · SMART BASKET",
+        icon: "🧺",
+        title: "Don't Bet All Candy on One Jar",
+        body: "Instead of putting all your allowance into one favorite stock, our optimizer spreads it across different companies and avoids trading too often."
+      },
+      {
+        step: "05 · REAL SCORE",
+        icon: "🚌",
+        title: "Counting Candy After Bus Fare",
+        body: "Every trade costs a little bus fare (fees & slippage). We check how much profit is left AFTER paying all fares—and test if it was skill or just luck."
+      }
+    ],
+    biases: [
+      {
+        tag: "NO PEEKING",
+        title: "Look-Ahead Bias",
+        body: "Our automated test scrambles future prices and proves today's robot answers stay 100% identical."
+      },
+      {
+        tag: "NO CHERRY-PICKING",
+        title: "Survivorship Bias",
+        body: "Stocks only enter the contest on the day they actually existed—just like real life."
+      },
+      {
+        tag: "TIME GAP",
+        title: "Overlapping Clues",
+        body: "We leave a buffer gap between study days and test days so answers don't leak across."
+      },
+      {
+        tag: "HONEST GRADE",
+        title: "Lucky Guess Check",
+        body: "If you try 100 guesses, one looks lucky. We penalize luck using the Deflated Sharpe Ratio."
+      }
+    ]
+  },
+  quant: {
+    subtitle: "Institutional systematic research pipeline: causal Polars features, purged CV, and shrinkage optimization.",
+    shieldSubtitle: "Every stage is engineered to eliminate the four classic backtest-overfitting failure modes.",
+    pipeline: [
+      {
+        step: "01 · PIT UNIVERSE",
+        icon: "🗄️",
+        title: "DuckDB Point-in-Time Filter",
+        body: "Enforces `start_date <= date <= end_date` per ticker at query time on Parquet storage, eliminating survivorship bias."
+      },
+      {
+        step: "02 · CAUSAL FEATURES",
+        icon: "⚡",
+        title: "Polars Vectorized Alpha",
+        body: "Computes causal momentum, vol, RSI, drawdown, rolling beta, and cross-sectional z-scores without TA-Lib C-dependencies."
+      },
+      {
+        step: "03 · REGIME & SIGNAL",
+        icon: "📈",
+        title: "Grinold–Kahn + 3-State GMM",
+        body: "Calibrates Ridge/LightGBM predictions via μ = IC · σ · z. A causal GMM scales portfolio gross exposure by market volatility regime."
+      },
+      {
+        step: "04 · OPTIMIZATION",
+        icon: "⚖️",
+        title: "Ledoit-Wolf MVO & HRP",
+        body: "Maximizes wᵀμ - λwᵀΣ_LW w - γ‖w - w_prev‖₁ with dollar-neutral constraints, benchmarked against Hierarchical Risk Parity."
+      },
+      {
+        step: "05 · VALIDATION",
+        icon: "🛡️",
+        title: "Purged WF + Deflated Sharpe",
+        body: "Executes at Next-Open with bps + κ·Turnover^1.5 impact, reporting OLS Factor α (t-stat), Rank IC, and Deflated Sharpe Ratio."
+      }
+    ],
+    biases: [
+      {
+        tag: "CI-ENFORCED",
+        title: "Zero Look-Ahead Bias",
+        body: "`test_features_have_zero_lookahead_bias` mutates all prices > t and asserts features ≤ t are bit-for-bit identical."
+      },
+      {
+        tag: "DUCKDB PIT",
+        title: "Survivorship-Free Universe",
+        body: "Historical listing/delisting windows prevent hindsight selection of today's mega-cap winners."
+      },
+      {
+        tag: "PURGE + EMBARGO",
+        title: "No Label-Overlap Leakage",
+        body: "Walk-forward folds purge 5d forward-return overlaps and apply a 2d embargo before out-of-sample evaluation."
+      },
+      {
+        tag: "DSR & FACTOR α",
+        title: "Multiple-Testing Control",
+        body: "Bailey–López de Prado Deflated Sharpe Ratio and market factor OLS t-stats expose curve-fit strategies."
+      }
+    ]
+  }
+};
+
+function renderExplainer(mode) {
+  const cfg = EXPLAIN_CONTENT[mode];
+  document.getElementById("explain-subtitle").textContent = cfg.subtitle;
+  document.getElementById("shield-subtitle").textContent = cfg.shieldSubtitle;
+
+  document.getElementById("pipeline-cards").innerHTML = cfg.pipeline
+    .map(
+      (c) => `
+      <div class="panel panel-glow rounded-xl p-4 flex flex-col justify-between transition">
+        <div>
+          <div class="flex items-center justify-between mb-2">
+            <span class="mono text-[10px] tracking-wider text-emerald-400 font-semibold">${c.step}</span>
+            <span class="text-lg">${c.icon}</span>
+          </div>
+          <h3 class="text-sm font-bold text-white mb-1.5">${c.title}</h3>
+          <p class="text-xs text-slate-300 leading-relaxed">${c.body}</p>
+        </div>
+      </div>`
+    )
+    .join("");
+
+  document.getElementById("bias-cards").innerHTML = cfg.biases
+    .map(
+      (b) => `
+      <div class="rounded-xl bg-slate-900/75 border border-slate-800 p-4 space-y-1.5">
+        <span class="mono text-[10px] px-2 py-0.5 rounded bg-sky-500/10 text-sky-300 border border-sky-500/20">${b.tag}</span>
+        <h4 class="text-sm font-semibold text-white pt-1">${b.title}</h4>
+        <p class="text-xs text-slate-400 leading-relaxed">${b.body}</p>
+      </div>`
+    )
+    .join("");
+}
+
+// ==================== VIEW & MODE NAVIGATION ====================
+function switchPrimaryView(viewName) {
+  const landing = document.getElementById("view-landing");
+  const terminal = document.getElementById("view-terminal");
+  const navLanding = document.getElementById("nav-landing");
+  const navTerminal = document.getElementById("nav-terminal");
+
+  if (viewName === "terminal") {
+    landing.classList.add("hidden");
+    terminal.classList.remove("hidden");
+    navTerminal.classList.add("nav-active");
+    navTerminal.classList.remove("text-slate-300");
+    navLanding.classList.remove("nav-active");
+    navLanding.classList.add("text-slate-300");
+    window.dispatchEvent(new Event("resize"));
+  } else {
+    terminal.classList.add("hidden");
+    landing.classList.remove("hidden");
+    navLanding.classList.add("nav-active");
+    navLanding.classList.remove("text-slate-300");
+    navTerminal.classList.remove("nav-active");
+    navTerminal.classList.add("text-slate-300");
+  }
+}
+
+document.getElementById("nav-landing").addEventListener("click", () => switchPrimaryView("landing"));
+document.getElementById("nav-terminal").addEventListener("click", () => switchPrimaryView("terminal"));
+document.getElementById("cta-launch-terminal").addEventListener("click", () => switchPrimaryView("terminal"));
+document.getElementById("cta-view-ablation").addEventListener("click", () => {
+  switchPrimaryView("terminal");
+  document.querySelector('[data-tab="ablation"]').click();
+});
+
+document.getElementById("mode-eli5").addEventListener("click", () => {
+  document.getElementById("mode-eli5").className = "explain-mode-btn px-4 py-2 rounded-lg text-xs font-bold transition bg-amber-400 text-slate-950 shadow";
+  document.getElementById("mode-quant").className = "explain-mode-btn px-4 py-2 rounded-lg text-xs font-bold transition text-slate-300 hover:text-white";
+  renderExplainer("eli5");
+});
+
+document.getElementById("mode-quant").addEventListener("click", () => {
+  document.getElementById("mode-quant").className = "explain-mode-btn px-4 py-2 rounded-lg text-xs font-bold transition bg-emerald-400 text-slate-950 shadow";
+  document.getElementById("mode-eli5").className = "explain-mode-btn px-4 py-2 rounded-lg text-xs font-bold transition text-slate-300 hover:text-white";
+  renderExplainer("quant");
+});
+
+// ==================== RESEARCH TERMINAL & PLOTLY ====================
 const plotlyLayoutBase = {
   paper_bgcolor: "rgba(0,0,0,0)",
   plot_bgcolor: "rgba(0,0,0,0)",
@@ -113,7 +312,6 @@ function renderCharts(data) {
       '<div class="h-full flex items-center justify-center text-xs text-slate-500">Feature importance shown when LightGBM is enabled.</div>';
   }
 
-  // Regime exposure scatter
   const regimeColors = {
     LOW_VOL_BULL: "#00e5a3",
     SIDEWAYS: "#fbbf24",
@@ -144,7 +342,6 @@ function renderCharts(data) {
     { responsive: true, displayModeBar: false }
   );
 
-  // Regime table
   const tbody = document.getElementById("regime-table-body");
   tbody.innerHTML = data.regime_breakdown
     .map(
@@ -284,5 +481,6 @@ document.querySelectorAll(".tab-btn").forEach((btn) => {
   });
 });
 
-// Initial load
+// Initial render
+renderExplainer("eli5");
 runBacktest();

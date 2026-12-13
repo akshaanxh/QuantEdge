@@ -2,28 +2,30 @@
 
 # QuantEdge
 
-**Institutional-Grade Quantitative Research Desk & Purged Walk-Forward Backtester**
+### *Systematic Alpha Discovery · Causal Feature Engineering · Purged Walk-Forward Validation*
 
-[![CI](https://img.shields.io/badge/CI-pytest%20%2B%20ruff-00d4aa?style=for-the-badge)](.github/workflows/ci.yml)
+[![Live Terminal](https://img.shields.io/badge/LIVE_TERMINAL-quantedge--research--desk.onrender.com-00e5a3?style=for-the-badge&logo=fastapi&logoColor=white)](https://quantedge-research-desk.onrender.com)
+[![CI](https://img.shields.io/badge/CI-pytest%20%2B%20ruff-38bdf8?style=for-the-badge&logo=githubactions&logoColor=white)](.github/workflows/ci.yml)
 [![Python](https://img.shields.io/badge/Python-3.11%2B-3776ab?style=for-the-badge&logo=python&logoColor=white)](pyproject.toml)
-[![Polars](https://img.shields.io/badge/Engine-Polars%20%2B%20DuckDB-ff6b35?style=for-the-badge)](src/quantedge/features/pipeline.py)
-[![License: MIT](https://img.shields.io/badge/License-MIT-8b949e?style=for-the-badge)](pyproject.toml)
+[![Polars](https://img.shields.io/badge/Data-Polars%20%2B%20DuckDB-ff6b35?style=for-the-badge)](src/quantedge/features/pipeline.py)
 
-*Not another naive stock-price predictor — a leakage-tested, regime-aware systematic research pipeline.*
+**Live App:** [quantedge-research-desk.onrender.com](https://quantedge-research-desk.onrender.com) · **Swagger API:** [/docs](https://quantedge-research-desk.onrender.com/docs)
+
+*QuantEdge is not another retail "stock price predictor." It is an institutional-style quantitative ML research desk engineered to prevent look-ahead bias, survivorship bias, and backtest overfitting.*
 
 </div>
 
 ---
 
-## Philosophy: Why Most ML Trading Repos Fail
+## What QuantEdge Does
 
-Most open-source ML trading projects fail institutional scrutiny because they optimize for impressive-looking equity curves rather than statistical validity. **QuantEdge** is engineered around five non-negotiable quantitative principles:
+QuantEdge answers the five core questions of a systematic equity research desk:
 
-1. **Zero Look-Ahead Bias (CI-Enforced):** [`test_features_have_zero_lookahead_bias`](tests/test_no_lookahead_bias.py) corrupts all future prices ($> t$) and asserts that features at time $t$ remain bit-for-bit identical.
-2. **Survivorship-Bias-Free Universe (DuckDB PIT):** Historical membership windows (`start_date <= date <= end_date`) are enforced at query time via DuckDB.
-3. **Purged & Embargoed Walk-Forward CV:** Prevents label-overlap leakage on $h$-day forward returns by purging and embargoing samples across train/test boundaries.
-4. **Grinold–Kahn Alpha Calibration:** Raw cross-sectional scores are converted to expected returns via $\mu_i = \text{IC} \cdot \sigma_i \cdot z_i$, while market regime detection scales **portfolio risk budget** rather than distorting individual stock rankings.
-5. **Honest Overfitting Diagnostics:** Every run reports Market Factor Attribution ($\alpha$ $t$-stat, $\beta$), Rank IC / ICIR, and the **Deflated Sharpe Ratio (DSR)**.
+1. **Universe Integrity:** *Which assets were actually tradable on date $t$?* (Point-in-time filtering via DuckDB)
+2. **Alpha Discovery:** *Which stocks are likely to outperform the cross-sectional median over the next $h$ days?* (Ridge & LightGBM on causal Polars features)
+3. **Regime Intelligence:** *Are we in a calm bull, sideways, or high-volatility stress regime?* (Causal 3-state GMM fit strictly on $\le t$)
+4. **Portfolio Construction:** *How do we turn noisy predictions into risk-budgeted, turnover-controlled weights?* (Grinold–Kahn calibration + Ledoit–Wolf Shrinkage MVO / HRP)
+5. **Statistical Validation:** *Does the strategy survive transaction costs, market impact, factor attribution, and multiple-testing penalties?* (Purged Walk-Forward + Deflated Sharpe Ratio)
 
 ---
 
@@ -31,33 +33,45 @@ Most open-source ML trading projects fail institutional scrutiny because they op
 
 ```mermaid
 flowchart LR
-    A["Point-in-Time Data<br/>(DuckDB + Parquet)"] --> B["Causal Feature Engine<br/>(Polars, Zero TA-Lib)"]
-    B --> C["Alpha Models<br/>(Ridge · LightGBM)"]
-    A --> D["Regime Detector<br/>(Causal 3-State GMM)"]
-    C --> E["Grinold-Kahn Signal<br/>μ = IC · σ · z"]
-    E --> F["Portfolio Optimizer<br/>(Ledoit-Wolf MVO + L1 / HRP)"]
-    D -->|Gross Exposure Scale| F
-    F --> G["Purged Walk-Forward<br/>Next-Open + Market Impact"]
-    G --> H["HTML Tearsheet &<br/>Streamlit Research Desk"]
+    A["1. Point-in-Time Data<br/>DuckDB + Parquet<br/>(start_date ≤ t ≤ end_date)"] --> B["2. Causal Feature Engine<br/>Polars Vectorized Pipeline<br/>(Zero TA-Lib C-Deps)"]
+    B --> C["3. Alpha Models<br/>Ridge (L2) · LightGBM"]
+    A --> D["4. Regime Detector<br/>Causal 3-State GMM<br/>(Fit Strictly ≤ t)"]
+    C --> E["5. Grinold–Kahn Signal<br/>μ = IC · σ · z"]
+    E --> F["6. Portfolio Optimizer<br/>Ledoit–Wolf MVO + L1 / HRP"]
+    D -->|Scales Gross Exposure| F
+    F --> G["7. Purged Walk-Forward<br/>Next-Open + Market Impact"]
+    G --> H["8. FastAPI + QuantEdge<br/>Research Terminal & Tearsheet"]
 ```
 
 ---
 
-## Mathematical Foundation
+## Quantitative & ML Methodology
 
-| Component | Formulation | Purpose |
+### 1. Bias Prevention (CI-Enforced)
+| Bias Type | How Retail Repos Fail | How QuantEdge Prevents It |
 | :--- | :--- | :--- |
-| **Cross-Sectional Target** | $y_{i,t} = R_{i,t \to t+5} - \operatorname{Median}(R_{\cdot,t \to t+5})$ | Isolate idiosyncratic relative alpha |
-| **Signal Calibration** | $\mu_{i,t} = \widehat{\text{IC}} \cdot \sigma_{i,t} \cdot z_{i,t}$ | Map dimensionless ranks to return space |
-| **Shrinkage MVO** | $\max_w \; w^T\mu - \lambda w^T\hat{\Sigma}_{\text{LW}} w - \gamma \|w - w_{\text{prev}}\|_1$ | Control estimation error & turnover |
-| **Transaction Costs** | $\text{Cost}_t = \text{Turnover}_t \cdot (\text{Fee} + \text{Slip}) + \kappa \cdot \text{Turnover}_t^{1.5}$ | Penalize excessive rebalancing & impact |
-| **Deflated Sharpe** | $\text{DSR} = \Phi\!\left(\frac{\widehat{\text{SR}} - \mathbb{E}[\max \text{SR}_0]}{\hat{\sigma}_{\text{SR}}}\right)$ | Adjust Sharpe for multiple testing |
+| **Look-Ahead Bias** | Global z-score scaling or future-peeking rolling windows | [`test_features_have_zero_lookahead_bias`](tests/test_no_lookahead_bias.py) corrupts all prices $> t$ and asserts features at $\le t$ are bit-for-bit identical |
+| **Survivorship Bias** | Backtesting today's winners (AAPL, NVDA) back 10 years | DuckDB enforces `start_date <= date <= end_date` per ticker ([`loader.py`](src/quantedge/data/loader.py)) |
+| **Label Overlap Leakage** | Standard K-fold on overlapping 5-day forward returns | Purged & embargoed walk-forward CV (`purge=5d`, `embargo=2d`) ([`engine.py`](src/quantedge/backtesting/engine.py)) |
+| **Execution Unrealism** | Trading at `Close[t]` with zero slippage | Trades execute at `Open[t+1]` with linear bps fees + square-root market impact ($\kappa \cdot \text{Turnover}^{1.5}$) |
+
+### 2. Mathematical Formulations
+
+* **Cross-Sectional Relative Target:**
+  $$y_{i,t} = R_{i,t \to t+5} - \operatorname{Median}\!\left(R_{\cdot,t \to t+5}\right)$$
+* **Grinold–Kahn Fundamental Law Calibration:**
+  $$\mu_{i,t} = \widehat{\text{IC}} \cdot \sigma_{i,t} \cdot z_{i,t}$$
+  *(Market regime scales portfolio gross exposure rather than distorting cross-sectional stock rankings.)*
+* **Ledoit–Wolf Shrinkage MVO with Smooth $L_1$ Turnover Penalty:**
+  $$\max_w \; w^T\mu - \lambda\, w^T\hat{\Sigma}_{\text{LW}} w - \gamma \sum_i \sqrt{(w_i - w_{\text{prev}, i})^2 + \epsilon} \quad \text{s.t.} \quad \sum_i w_i = 0,\; |w_i| \le w_{\max}$$
+* **Bailey–López de Prado Deflated Sharpe Ratio (DSR):**
+  $$\text{DSR} = \Phi\!\left(\frac{\widehat{\text{SR}} - \mathbb{E}[\max \text{SR}_0(N_{\text{trials}})]}{\hat{\sigma}_{\text{SR}}(\text{skew}, \text{kurtosis})}\right)$$
 
 ---
 
 ## Empirical Ablation (Offline Sample Universe)
 
-Run `uv run quantedge ablate` to reproduce this table on the bundled multi-regime, point-in-time dataset:
+Reproduce this exact benchmark with `uv run quantedge ablate`:
 
 | Strategy | CAGR | Sharpe | Max Drawdown | Factor $\alpha$ ($t$-stat) | Deflated Sharpe |
 | :--- | :---: | :---: | :---: | :---: | :---: |
@@ -66,57 +80,63 @@ Run `uv run quantedge ablate` to reproduce this table on the bundled multi-regim
 | Ensemble + MVO | -3.41% | -0.32 | -22.98% | -0.57 | 0.5% |
 | Ensemble + HRP | -9.01% | -0.42 | -45.30% | -0.70 | 0.3% |
 
-> **Research Finding:** On noisy daily equity data, an $L_2$-regularized linear baseline (`Ridge + MVO`) outperforms tree ensembles out-of-sample—demonstrating why rigorous baselines and deflated metrics matter more than model complexity.
+> **Why this matters:** On noisy daily equity returns, an $L_2$-regularized linear baseline (`Ridge + MVO`) beats gradient-boosted trees out-of-sample. QuantEdge surfaces this honestly via DSR and factor attribution instead of hiding behind curve-fit hyperparameters.
 
 ---
 
-## 60-Second Offline Quickstart
-
-No API keys, no `TA-Lib` C-library headaches, and no external downloads required.
+## 60-Second Quickstart
 
 ```bash
-# 1. Install dependencies
+# 1. Install dependencies (zero TA-Lib C-build issues)
 uv sync --extra dev
 
-# 2. Run look-ahead bias & portfolio constraint tests
+# 2. Run look-ahead bias, PIT universe, and portfolio constraint tests
 uv run pytest -v
 
-# 3. Run purged walk-forward backtest + generate interactive HTML tearsheet
+# 3. Run purged walk-forward demo & generate standalone HTML tearsheet
 uv run quantedge demo
 
-# 4. Compare Ridge, LightGBM, Ensemble+MVO, and HRP side by side
+# 4. Run 4-strategy ablation comparison
 uv run quantedge ablate
 
-# 5. Launch the 3-page Streamlit + Plotly Research Desk
+# 5. Launch the FastAPI + QuantEdge Research Terminal
 uv run quantedge dashboard
 ```
 
 ---
 
-## Project Structure
+## REST API & Research Terminal
+
+QuantEdge ships with a custom **Quant Terminal UI** (with an **Explain Like I'm 5** vs **Institutional Quant** front page) backed by FastAPI:
+
+| Endpoint | Method | Description |
+| :--- | :---: | :--- |
+| `/` | `GET` | QuantEdge Front Page & Interactive Research Terminal |
+| `/api/backtest` | `POST` | Run purged walk-forward backtest with custom optimizer, models, $\lambda$, and $\gamma$ |
+| `/api/ablate` | `GET` | Return 4-strategy ablation comparison matrix |
+| `/api/tearsheet` | `GET` | Generate & serve standalone Plotly HTML tearsheet |
+| `/api/health` | `GET` | Service health check |
+| `/docs` | `GET` | Interactive OpenAPI / Swagger documentation |
+
+---
+
+## Repository Layout
 
 ```text
 QuantEdge/
 ├── config/default.yaml              # Universe, feature, model, portfolio & backtest config
 ├── src/quantedge/
-│   ├── data/
-│   │   ├── sample_generator.py      # Multi-regime PIT synthetic equity generator
-│   │   └── loader.py                # DuckDB point-in-time Parquet loader
-│   ├── features/pipeline.py         # Causal Polars momentum, vol, RSI, beta & CS-zscore
-│   ├── models/
-│   │   ├── alpha.py                 # Ridge baseline & LightGBM alpha models
-│   │   └── regime.py                # Causal 3-state GMM regime detector
-│   ├── signals/aggregator.py        # Grinold-Kahn signal-to-expected-return engine
-│   ├── portfolio/optimizer.py       # Ledoit-Wolf MVO (with L1 turnover) & HRP
-│   ├── backtesting/
-│   │   ├── engine.py                # Purged & embargoed walk-forward simulator
-│   │   └── metrics.py               # Sharpe, Factor Alpha t-stat, DSR, Rank IC
-│   ├── reporting/tearsheet.py       # Self-contained Plotly HTML tearsheet
+│   ├── data/                        # Multi-regime PIT generator & DuckDB loader
+│   ├── features/pipeline.py         # Strictly causal Polars feature engineering
+│   ├── models/                      # Ridge, LightGBM & causal 3-state GMM regime detector
+│   ├── signals/aggregator.py        # Grinold-Kahn signal-to-alpha calibration
+│   ├── portfolio/optimizer.py       # Ledoit-Wolf MVO (L1 turnover) & HRP
+│   ├── backtesting/                 # Purged walk-forward engine, DSR & factor attribution
+│   ├── reporting/tearsheet.py       # Standalone HTML tearsheet generator
+│   ├── api/main.py                  # FastAPI server & precomputed cache
 │   └── cli.py                       # Typer CLI (demo, ablate, dashboard)
-├── dashboard/app.py                 # 3-page Streamlit + Plotly research desk
-├── tests/
-│   ├── test_no_lookahead_bias.py    # Strict causality & PIT survivorship tests
-│   └── test_portfolio_and_backtest.py
-├── Dockerfile                       # Containerized Streamlit deployment
-└── railway.toml                     # One-command Railway hosting config
+├── frontend/                        # QuantEdge Front Page (ELI5/Quant) & Research Terminal
+├── tests/                           # Look-ahead bias, PIT, portfolio & API tests
+├── Dockerfile & render.yaml         # One-click Render free-tier deployment
+└── pyproject.toml                   # uv + ruff + pytest configuration
 ```

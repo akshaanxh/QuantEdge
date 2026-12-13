@@ -120,6 +120,7 @@ def _serialize_result(res: BacktestResult) -> dict:
 
 
 @app.get("/api/health")
+@app.get("/_stcore/health")
 def health() -> dict[str, str]:
     return {"status": "ok"}
 
@@ -176,6 +177,6 @@ def get_tearsheet(
     return HTMLResponse(content=out.read_text(encoding="utf-8"))
 
 
-@app.get("/")
+@app.api_route("/", methods=["GET", "HEAD"])
 def serve_index() -> FileResponse:
     return FileResponse(FRONTEND_DIR / "index.html")

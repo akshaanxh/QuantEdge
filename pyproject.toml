@@ -1,0 +1,54 @@
+[project]
+name = "quantedge"
+version = "0.1.0"
+description = "Institutional-grade quantitative research platform with leakage-tested Polars features, purged walk-forward validation, Ledoit-Wolf MVO + HRP, and factor attribution."
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "polars>=1.10.0",
+    "duckdb>=1.1.0",
+    "numpy>=1.26.0",
+    "pandas>=2.2.0",
+    "scipy>=1.13.0",
+    "scikit-learn>=1.5.0",
+    "lightgbm>=4.5.0",
+    "pydantic>=2.8.0",
+    "pyyaml>=6.0.2",
+    "typer>=0.12.5",
+    "plotly>=5.24.0",
+    "streamlit>=1.38.0",
+]
+
+[project.optional-dependencies]
+dl = [
+    "torch>=2.4.0",
+]
+live = [
+    "yfinance>=0.2.44",
+]
+dev = [
+    "pytest>=8.3.0",
+    "ruff>=0.6.0",
+]
+
+[project.scripts]
+quantedge = "quantedge.cli:app"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/quantedge"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+ignore = ["E501", "B905", "B008"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]

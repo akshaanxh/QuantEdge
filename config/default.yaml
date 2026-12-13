@@ -1,0 +1,42 @@
+universe:
+  name: "sample_us_equities_pit"
+  min_history_days: 60
+  point_in_time: true
+
+features:
+  momentum_windows: [5, 10, 20, 60]
+  volatility_windows: [5, 20, 60]
+  volume_window: 20
+  rsi_window: 14
+  forward_horizon_days: 5
+
+models:
+  alpha_models: ["ridge", "lightgbm"]
+  ensemble_weights:
+    ridge: 0.4
+    lightgbm: 0.6
+  regime_n_states: 3
+  regime_lookback_days: 252
+
+portfolio:
+  optimizer: "mvo" # "mvo" | "hrp" | "equal_weight"
+  long_short: true
+  gross_exposure: 1.0
+  max_position_weight: 0.15
+  risk_aversion: 2.0
+  turnover_penalty: 0.0025
+  regime_exposure_scale:
+    LOW_VOL_BULL: 1.0
+    SIDEWAYS: 0.75
+    HIGH_VOL_STRESS: 0.40
+
+backtest:
+  train_window_days: 252
+  step_days: 21
+  purge_days: 5
+  embargo_days: 2
+  rebalance_frequency_days: 5
+  execution_price: "next_open"
+  fee_bps: 2.0
+  slippage_bps: 3.0
+  market_impact_coeff: 0.10

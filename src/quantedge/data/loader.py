@@ -47,11 +47,9 @@ def load_pit_market_data(
             WHERE close > 0 AND volume >= 0
             ORDER BY date, ticker
             """
-        prices_df = pl.from_arrow(con.execute(query).to_arrow_table())
+        prices_df = pl.from_arrow(con.sql(query).to_arrow_table())
         bench_df = pl.from_arrow(
-            con.execute(
-                f"SELECT * FROM read_parquet('{bench_file.as_posix()}') ORDER BY date"
-            ).to_arrow_table()
+            con.sql(f"SELECT * FROM read_parquet('{bench_file.as_posix()}') ORDER BY date").to_arrow_table()
         )
     finally:
         con.close()

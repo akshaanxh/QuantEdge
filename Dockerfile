@@ -9,10 +9,11 @@ COPY --from=ghcr.io/astral-sh/uv:latest /uv /usr/local/bin/uv
 COPY pyproject.toml README.md ./
 COPY config ./config
 COPY src ./src
-COPY dashboard ./dashboard
+COPY frontend ./frontend
+COPY data/sample ./data/sample
 
 RUN uv sync --no-dev
 
-EXPOSE 8501
+EXPOSE 8000
 
-CMD ["sh", "-c", "uv run --no-dev streamlit run dashboard/app.py --server.port=${PORT:-8501} --server.address=0.0.0.0 --server.headless=true"]
+CMD ["sh", "-c", "uv run --no-dev uvicorn quantedge.api.main:app --host 0.0.0.0 --port ${PORT:-8000}"]

@@ -79,10 +79,15 @@ def ablate(
 
 
 @app.command()
-def dashboard() -> None:
-    """Launch the Streamlit QuantEdge Research Dashboard."""
-    app_path = Path("dashboard/app.py")
-    subprocess.run([sys.executable, "-m", "streamlit", "run", str(app_path)], check=True)
+def dashboard(
+    host: str = typer.Option("127.0.0.1", help="Host interface."),
+    port: int = typer.Option(8000, help="Port to bind."),
+) -> None:
+    """Launch the QuantEdge Research Terminal (FastAPI + Interactive UI)."""
+    subprocess.run(
+        [sys.executable, "-m", "uvicorn", "quantedge.api.main:app", "--host", host, "--port", str(port)],
+        check=True,
+    )
 
 
 if __name__ == "__main__":

@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>QuantEdge — Institutional Research Terminal</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #060911;
+      color: #e2e8f0;
+    }
+    .mono { font-family: 'JetBrains Mono', monospace; }
+    .panel {
+      background: linear-gradient(180deg, rgba(15, 23, 42, 0.92) 0%, rgba(10, 15, 28, 0.96) 100%);
+      border: 1px solid rgba(51, 65, 85, 0.55);
+      box-shadow: 0 10px 30px -15px rgba(0, 0, 0, 0.7);
+    }
+    .tab-active {
+      background: rgba(0, 229, 163, 0.12);
+      color: #00e5a3;
+      border-color: rgba(0, 229, 163, 0.45);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Top Navigation Bar -->
+  <header class="border-b border-slate-800/80 bg-[#080d18]/95 backdrop-blur sticky top-0 z-30">
+    <div class="max-w-[1600px] mx-auto px-5 py-3 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <div class="w-8 h-8 rounded-lg bg-emerald-500/15 border border-emerald-400/40 flex items-center justify-center">
+          <span class="mono text-emerald-400 font-bold text-sm">QE</span>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-base font-semibold tracking-tight text-white">QuantEdge</h1>
+            <span class="mono text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/30">
+              Purged Walk-Forward
+            </span>
+          </div>
+          <p class="text-xs text-slate-400">Point-in-Time Equity Alpha · Regime-Conditioned Risk · Ledoit-Wolf MVO &amp; HRP</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-3">
+        <a href="/api/tearsheet" target="_blank"
+           class="text-xs font-medium px-3 py-1.5 rounded-lg border border-slate-700 hover:border-slate-500 text-slate-300 hover:text-white transition">
+          Export Tearsheet ↗
+        </a>
+        <a href="/docs" target="_blank"
+           class="mono text-xs px-3 py-1.5 rounded-lg border border-sky-500/30 bg-sky-500/10 text-sky-300 hover:bg-sky-500/20 transition">
+          API /docs
+        </a>
+        <a href="https://github.com/akshaanxh/QuantEdge" target="_blank"
+           class="text-xs font-medium px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 transition">
+          GitHub ★
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <div class="max-w-[1600px] w-full mx-auto px-5 py-5 flex-1 grid grid-cols-1 lg:grid-cols-12 gap-5">
+
+    <!-- Left Control Rail -->
+    <aside class="lg:col-span-3 space-y-4">
+      <div class="panel rounded-xl p-4 space-y-4">
+        <div class="flex items-center justify-between border-b border-slate-800 pb-2.5">
+          <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-300">Strategy Parameters</h2>
+          <span id="status-badge" class="mono text-[11px] text-emerald-400">READY</span>
+        </div>
+
+        <div>
+          <label class="block text-xs text-slate-400 mb-1.5">Portfolio Optimizer</label>
+          <select id="opt-select" class="w-full bg-slate-900/90 border border-slate-700 rounded-lg px-3 py-2 text-sm text-slate-100 focus:outline-none focus:border-emerald-400">
+            <option value="mvo" selected>Ledoit-Wolf MVO (L1 Turnover)</option>
+            <option value="hrp">Hierarchical Risk Parity (HRP)</option>
+            <option value="equal_weight">Equal Weight (1/N Baseline)</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-xs text-slate-400 mb-1.5">Alpha Models</label>
+          <div class="space-y-2">
+            <label class="flex items-center gap-2.5 text-sm text-slate-200 cursor-pointer">
+              <input type="checkbox" id="model-ridge" checked class="accent-emerald-400 w-4 h-4 rounded" />
+              <span>Ridge <span class="text-xs text-slate-400">(L2 Linear Baseline)</span></span>
+            </label>
+            <label class="flex items-center gap-2.5 text-sm text-slate-200 cursor-pointer">
+              <input type="checkbox" id="model-lgbm" checked class="accent-emerald-400 w-4 h-4 rounded" />
+              <span>LightGBM <span class="text-xs text-slate-400">(Gradient Boosted)</span></span>
+            </label>
+          </div>
+        </div>
+
+        <div class="pt-1">
+          <label class="flex items-center justify-between text-sm text-slate-200 cursor-pointer">
+            <span>Dollar-Neutral Long/Short</span>
+            <input type="checkbox" id="long-short" checked class="accent-emerald-400 w-4 h-4 rounded" />
+          </label>
+          <p class="text-[11px] text-slate-500 mt-1">Constrains net exposure Σw = 0 when using MVO.</p>
+        </div>
+
+        <div>
+          <div class="flex justify-between text-xs mb-1">
+            <span class="text-slate-400">Risk Aversion (λ)</span>
+            <span id="lambda-val" class="mono text-emerald-400">2.0</span>
+          </div>
+          <input id="risk-aversion" type="range" min="0.5" max="10.0" step="0.5" value="2.0"
+                 class="w-full accent-emerald-400" />
+        </div>
+
+        <div>
+          <div class="flex justify-between text-xs mb-1">
+            <span class="text-slate-400">Turnover Penalty (γ)</span>
+            <span id="gamma-val" class="mono text-emerald-400">0.0025</span>
+          </div>
+          <input id="turnover-penalty" type="range" min="0" max="0.01" step="0.0005" value="0.0025"
+                 class="w-full accent-emerald-400" />
+        </div>
+
+        <button id="run-btn"
+                class="w-full py-2.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-sm transition shadow-lg shadow-emerald-500/20">
+          Run Purged Backtest
+        </button>
+      </div>
+
+      <!-- Institutional Guardrails Card -->
+      <div class="panel rounded-xl p-4 space-y-2.5">
+        <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-300">Execution &amp; Bias Guardrails</h3>
+        <ul class="text-xs text-slate-400 space-y-1.5">
+          <li class="flex justify-between"><span>Execution Price</span><span class="mono text-slate-200">Next Open (t+1)</span></li>
+          <li class="flex justify-between"><span>Purge + Embargo</span><span class="mono text-slate-200">5d + 2d</span></li>
+          <li class="flex justify-between"><span>Fee + Slippage</span><span class="mono text-slate-200">2.0 + 3.0 bps</span></li>
+          <li class="flex justify-between"><span>Market Impact</span><span class="mono text-slate-200">κ · Turnover¹·⁵</span></li>
+          <li class="flex justify-between"><span>Universe Filter</span><span class="mono text-emerald-400">DuckDB PIT</span></li>
+        </ul>
+      </div>
+    </aside>
+
+    <!-- Main Analytical Canvas -->
+    <main class="lg:col-span-9 space-y-5">
+
+      <!-- KPI Strip -->
+      <section class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3">
+        <div class="panel rounded-xl p-3.5">
+          <div class="text-[11px] uppercase tracking-wider text-slate-400">CAGR (Net)</div>
+          <div id="kpi-cagr" class="mono text-xl font-semibold mt-1">—</div>
+        </div>
+        <div class="panel rounded-xl p-3.5">
+          <div class="text-[11px] uppercase tracking-wider text-slate-400">Sharpe / Sortino</div>
+          <div id="kpi-sharpe" class="mono text-xl font-semibold mt-1">—</div>
+        </div>
+        <div class="panel rounded-xl p-3.5">
+          <div class="text-[11px] uppercase tracking-wider text-slate-400">Max Drawdown</div>
+          <div id="kpi-mdd" class="mono text-xl font-semibold text-rose-400 mt-1">—</div>
+        </div>
+        <div class="panel rounded-xl p-3.5">
+          <div class="text-[11px] uppercase tracking-wider text-slate-400">Factor α (t-stat)</div>
+          <div id="kpi-alpha" class="mono text-xl font-semibold mt-1">—</div>
+        </div>
+        <div class="panel rounded-xl p-3.5">
+          <div class="text-[11px] uppercase tracking-wider text-slate-400">Deflated Sharpe</div>
+          <div id="kpi-dsr" class="mono text-xl font-semibold text-sky-400 mt-1">—</div>
+        </div>
+        <div class="panel rounded-xl p-3.5">
+          <div class="text-[11px] uppercase tracking-wider text-slate-400">Rank IC / Turn</div>
+          <div id="kpi-ic" class="mono text-xl font-semibold mt-1">—</div>
+        </div>
+      </section>
+
+      <!-- Workspace Tabs -->
+      <div class="flex flex-wrap gap-2">
+        <button data-tab="overview" class="tab-btn tab-active text-xs font-medium px-4 py-2 rounded-lg border border-slate-700 transition">
+          Performance &amp; Alpha
+        </button>
+        <button data-tab="regime" class="tab-btn text-xs font-medium px-4 py-2 rounded-lg border border-slate-700 text-slate-300 hover:text-white transition">
+          Regime &amp; Risk Budget
+        </button>
+        <button data-tab="ablation" class="tab-btn text-xs font-medium px-4 py-2 rounded-lg border border-slate-700 text-slate-300 hover:text-white transition">
+          Ablation Lab
+        </button>
+      </div>
+
+      <!-- Tab 1: Overview -->
+      <section id="tab-overview" class="space-y-4">
+        <div class="panel rounded-xl p-4">
+          <div id="chart-equity" class="w-full h-[380px]"></div>
+        </div>
+        <div class="grid grid-cols-1 xl:grid-cols-2 gap-4">
+          <div class="panel rounded-xl p-4">
+            <div id="chart-drawdown" class="w-full h-[280px]"></div>
+          </div>
+          <div class="panel rounded-xl p-4">
+            <div id="chart-features" class="w-full h-[280px]"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Tab 2: Regime & Risk -->
+      <section id="tab-regime" class="hidden space-y-4">
+        <div class="panel rounded-xl p-4">
+          <div id="chart-regime-exposure" class="w-full h-[340px]"></div>
+        </div>
+        <div class="panel rounded-xl p-4 overflow-x-auto">
+          <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-300 mb-3">Regime Performance Attribution</h3>
+          <table class="w-full text-left text-sm">
+            <thead class="text-xs uppercase text-slate-400 border-b border-slate-800">
+              <tr>
+                <th class="py-2 pr-4">Regime</th>
+                <th class="py-2 px-4">Days</th>
+                <th class="py-2 px-4">Ann. Return</th>
+                <th class="py-2 px-4">Ann. Volatility</th>
+                <th class="py-2 pl-4">Avg Turnover</th>
+              </tr>
+            </thead>
+            <tbody id="regime-table-body" class="mono divide-y divide-slate-800/70 text-slate-200"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Tab 3: Ablation Lab -->
+      <section id="tab-ablation" class="hidden space-y-4">
+        <div class="panel rounded-xl p-4 overflow-x-auto">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-300">Model &amp; Optimizer Ablation Matrix</h3>
+            <span class="text-xs text-slate-400">Identical purged walk-forward splits &amp; cost model</span>
+          </div>
+          <table class="w-full text-left text-sm">
+            <thead class="text-xs uppercase text-slate-400 border-b border-slate-800">
+              <tr>
+                <th class="py-2 pr-4">Strategy</th>
+                <th class="py-2 px-3">CAGR</th>
+                <th class="py-2 px-3">Sharpe</th>
+                <th class="py-2 px-3">Sortino</th>
+                <th class="py-2 px-3">MaxDD</th>
+                <th class="py-2 px-3">Alpha (t-stat)</th>
+                <th class="py-2 px-3">Rank IC</th>
+                <th class="py-2 pl-3">DSR</th>
+              </tr>
+            </thead>
+            <tbody id="ablation-table-body" class="mono divide-y divide-slate-800/70 text-slate-200"></tbody>
+          </table>
+        </div>
+        <div class="panel rounded-xl p-4">
+          <div id="chart-ablation" class="w-full h-[320px]"></div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

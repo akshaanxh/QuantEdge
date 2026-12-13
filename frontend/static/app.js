@@ -189,6 +189,9 @@ async function runBacktest() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload),
     });
+    if (!res.ok) {
+      throw new Error(`HTTP ${res.status}: ${res.statusText}`);
+    }
     const data = await res.json();
     renderKPIs(data.summary);
     renderCharts(data);

@@ -12,7 +12,7 @@ COPY src ./src
 COPY frontend ./frontend
 COPY data/sample ./data/sample
 
-RUN uv sync --no-dev
+RUN uv sync --no-dev && uv run --no-sync python -c "from quantedge.api.main import precompute_defaults; precompute_defaults()"
 
 EXPOSE 8000
 

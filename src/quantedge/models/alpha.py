@@ -62,7 +62,7 @@ class LightGBMAlphaModel(BaseAlphaModel):
             reg_alpha=1.0,
             reg_lambda=5.0,
             random_state=seed,
-            n_jobs=-1,
+            n_jobs=1,
             verbose=-1,
         )
 

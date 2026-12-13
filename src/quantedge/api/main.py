@@ -1,5 +1,6 @@
 """FastAPI backend for the QuantEdge Research Terminal."""
 
+import json
 from functools import lru_cache
 from pathlib import Path
 from typing import Literal
@@ -20,6 +21,7 @@ ROOT_DIR = Path(__file__).resolve().parents[3]
 FRONTEND_DIR = ROOT_DIR / "frontend"
 CONFIG_PATH = ROOT_DIR / "config" / "default.yaml"
 DATA_DIR = ROOT_DIR / "data" / "sample"
+PRECOMPUTED_PATH = DATA_DIR / "precomputed_api.json"
 
 app = FastAPI(
     title="QuantEdge Research API",
@@ -119,27 +121,24 @@ def _serialize_result(res: BacktestResult) -> dict:
     }
 
 
-@app.get("/api/health")
-@app.get("/_stcore/health")
-def health() -> dict[str, str]:
-    return {"status": "ok"}
+@lru_cache(maxsize=1)
+def _load_precomputed() -> dict:
+    if PRECOMPUTED_PATH.exists():
+        return json.loads(PRECOMPUTED_PATH.read_text(encoding="utf-8"))
+    return {}
 
 
-@app.post("/api/backtest")
-def run_backtest(req: BacktestRequest) -> dict:
-    models = tuple(req.models) if req.models else ("ridge",)
-    res = _run_cached(
-        req.optimizer,
-        req.long_short,
-        round(req.risk_aversion, 4),
-        round(req.turnover_penalty, 5),
-        models,
-    )
-    return _serialize_result(res)
+def precompute_defaults() -> Path:
+    """Precompute default backtest & ablation payloads for instant cold-start serving."""
+    default_bt = _serialize_result(_run_cached("mvo", True, 2.0, 0.0025, ("ridge", "lightgbm")))
+    ablate_rows = _compute_ablation_rows()
+    payload = {"default_backtest": default_bt, "ablation": ablate_rows}
+    PRECOMPUTED_PATH.parent.mkdir(parents=True, exist_ok=True)
+    PRECOMPUTED_PATH.write_text(json.dumps(payload), encoding="utf-8")
+    return PRECOMPUTED_PATH
 
 
-@app.get("/api/ablate")
-def run_ablation() -> list[dict]:
+def _compute_ablation_rows() -> list[dict]:
     experiments = [
         ("Ridge + MVO", ("ridge",), "mvo"),
         ("LightGBM + MVO", ("lightgbm",), "mvo"),
@@ -164,6 +163,45 @@ def run_ablation() -> list[dict]:
             }
         )
     return rows
+
+
+@app.get("/api/health")
+@app.get("/_stcore/health")
+def health() -> dict[str, str]:
+    return {"status": "ok"}
+
+
+@app.post("/api/backtest")
+def run_backtest(req: BacktestRequest) -> dict:
+    models = tuple(req.models) if req.models else ("ridge",)
+    is_default = (
+        req.optimizer == "mvo"
+        and req.long_short is True
+        and round(req.risk_aversion, 4) == 2.0
+        and round(req.turnover_penalty, 5) == 0.0025
+        and models == ("ridge", "lightgbm")
+    )
+    if is_default:
+        cached = _load_precomputed().get("default_backtest")
+        if cached is not None:
+            return cached
+
+    res = _run_cached(
+        req.optimizer,
+        req.long_short,
+        round(req.risk_aversion, 4),
+        round(req.turnover_penalty, 5),
+        models,
+    )
+    return _serialize_result(res)
+
+
+@app.get("/api/ablate")
+def run_ablation() -> list[dict]:
+    cached = _load_precomputed().get("ablation")
+    if cached is not None:
+        return cached
+    return _compute_ablation_rows()
 
 
 @app.get("/api/tearsheet", response_class=HTMLResponse)
